@@ -24,7 +24,7 @@ class CronCheckTests(unittest.TestCase):
         self.assertEqual(validate('* * * *').issues[0].code, 'expected_five_fields')
 
     def test_invalid_step_tokens(self):
-        for token in ['*/0', '*/-1', '*/x', '*/2/3']:
+        for token in ['*/0', '*/-1', '*/x', '*/2/3', '*/١']:
             with self.assertRaises(ValueError): parse_field(token, 0, 59)
 
     def test_invalid_range_tokens_and_direction(self):
@@ -39,6 +39,12 @@ class CronCheckTests(unittest.TestCase):
     def test_empty_list_members_and_macros_rejected(self):
         for token in ['1,,2', '@daily', '?']:
             with self.assertRaises(ValueError): parse_field(token, 0, 59)
+
+    def test_non_ascii_digits_rejected(self):
+        for token in ['５', '١', '１-５', '５,6']:
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                parse_field(token, 0, 59)
+        self.assertEqual(parse_field('05,6', 0, 59), {5, 6})
 
     def test_bad_fields_do_not_echo_expression(self):
         r = audit(['SECRET-SCHEDULE * * * *'])
